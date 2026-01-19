@@ -336,7 +336,7 @@ class PearlHunter:
         
         return False
     
-    def filter_by_price(self, flight: Dict, dest_meta: Dict) -> Tuple[bool, str]:
+    def filter_by_price(self, flight: Dict, dest_meta: Dict, cached_percentile: Optional[float] = -1.0) -> Tuple[bool, str]:
         """
         Filter 1: Price Cap (Hard limit with seasonal adjustment).
         
@@ -359,12 +359,15 @@ class PearlHunter:
         seasonal_max = self.get_seasonal_threshold(dest_code, travel_month)
         
         # Also check dynamic percentile if available
-        dynamic_threshold = self.db.get_price_percentile(
-            flight['origin'],
-            flight['destination'],
-            days=30,
-            percentile=15
-        )
+        if cached_percentile != -1.0:
+            dynamic_threshold = cached_percentile
+        else:
+            dynamic_threshold = self.db.get_price_percentile(
+                flight['origin'],
+                flight['destination'],
+                days=30,
+                percentile=15
+            )
         
         # Use the lower of seasonal and dynamic thresholds
         effective_limit = seasonal_max
@@ -410,7 +413,7 @@ class PearlHunter:
         
         return True, "Jakość OK"
     
-    def calculate_pearl_score(self, flight: Dict, dest_meta: Dict) -> Dict:
+    def calculate_pearl_score(self, flight: Dict, dest_meta: Dict, cached_24h_price: Optional[float] = -1.0) -> Dict:
         """
         Calculate Pearl Score (0-100) with 4 components:
         - Price Impact (40%): How much cheaper than typical (uses Google data!)
@@ -502,10 +505,13 @@ class PearlHunter:
             score['freshness'] = 10  # Moderate drop
         else:
             # Fallback to our DB data
-            yesterday_price = self.db.get_price_24h_ago(
-                flight.get('origin', ''),
-                flight.get('destination', '')
-            )
+            if cached_24h_price != -1.0:
+                yesterday_price = cached_24h_price
+            else:
+                yesterday_price = self.db.get_price_24h_ago(
+                    flight.get('origin', ''),
+                    flight.get('destination', '')
+                )
             
             if yesterday_price and yesterday_price > 0:
                 if price < yesterday_price * 0.9:
@@ -536,7 +542,7 @@ class PearlHunter:
             'is_pearl': total >= self.PEARL_SCORE_MINIMUM
         }
     
-    def is_pearl(self, flight: Dict, dest_meta: Dict) -> Tuple[bool, str, Optional[Dict]]:
+    def is_pearl(self, flight: Dict, dest_meta: Dict, cached_percentile: Optional[float] = -1.0, cached_24h_price: Optional[float] = -1.0) -> Tuple[bool, str, Optional[Dict]]:
         """
         Main filtering function: Check if a flight qualifies as a pearl.
         
@@ -552,7 +558,7 @@ class PearlHunter:
             return False, "Blacklisted route/airline", None
         
         # Filter 1: Price Cap
-        price_ok, price_reason = self.filter_by_price(flight, dest_meta)
+        price_ok, price_reason = self.filter_by_price(flight, dest_meta, cached_percentile)
         if not price_ok:
             return False, price_reason, None
         
@@ -562,7 +568,7 @@ class PearlHunter:
             return False, quality_reason, None
         
         # Filter 3: Pearl Score
-        score_details = self.calculate_pearl_score(flight, dest_meta)
+        score_details = self.calculate_pearl_score(flight, dest_meta, cached_24h_price)
         
         if not score_details['is_pearl']:
             return False, f"Score {score_details['total']} < {self.PEARL_SCORE_MINIMUM}", score_details
@@ -702,6 +708,18 @@ class PearlHunter:
                 if origin == dest_code:
                     continue  # Skip same airport
                 
+                # Pre-fetch price history to avoid N+1 queries
+                cached_percentile = self.db.get_price_percentile(
+                    origin,
+                    dest_code,
+                    days=30,
+                    percentile=15
+                )
+                cached_24h_price = self.db.get_price_24h_ago(
+                    origin,
+                    dest_code
+                )
+
                 # Generate scan dates for all windows
                 for window in self.SCAN_WINDOWS:
                     scan_dates = self.generate_scan_dates(window)
@@ -721,7 +739,12 @@ class PearlHunter:
                         stats['flights_found'] += len(flights)
                         
                         for flight in flights:
-                            is_deal, reason, score = self.is_pearl(flight, dest_meta)
+                            is_deal, reason, score = self.is_pearl(
+                                flight,
+                                dest_meta,
+                                cached_percentile,
+                                cached_24h_price
+                            )
                             
                             if is_deal:
                                 status = self.handle_pearl(flight, dest_meta, score)
@@ -789,8 +812,17 @@ class PearlHunter:
         
         print(f"✈️  Found {len(flights)} flights\n")
         
+        # Pre-fetch for single route too
+        cached_percentile = self.db.get_price_percentile(origin, destination, days=30, percentile=15)
+        cached_24h_price = self.db.get_price_24h_ago(origin, destination)
+
         for i, flight in enumerate(flights[:5], 1):  # Top 5
-            is_deal, reason, score = self.is_pearl(flight, dest_meta)
+            is_deal, reason, score = self.is_pearl(
+                flight,
+                dest_meta,
+                cached_percentile,
+                cached_24h_price
+            )
             
             print(f"{i}. {flight.get('airline', 'Unknown')}")
             print(f"   Price: {flight.get('price', 0)} PLN")
