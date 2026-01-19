@@ -94,27 +94,26 @@ print("\n[3/5] ✈️  Testing Ryanair Scraper...")
 try:
     from scraper import RyanairScraper
     
-    scraper = RyanairScraper(market='pl-pl')
-    print("  Scraper initialized, searching WAW -> STN...")
+    scraper = RyanairScraper(currency='PLN')
+    print("  Scraper initialized, scanning WAW (next 30-60 days)...")
     
-    raw_data = scraper.search_flights(
+    # Use scan_airport for round-trip deals
+    flights = scraper.scan_airport(
         origin='WAW',
-        destination='STN',
-        date_out='2025-05-15',
-        adults=1
+        max_price=1000,
+        days_ahead_min=30,
+        days_ahead_max=60
     )
-    
-    flights = scraper.parse_flights(raw_data)
     
     if flights:
         print(f"  ✓ Found {len(flights)} flights")
-        print(f"  Example: {flights[0]['origin']} -> {flights[0]['destination']}")
-        print(f"           Price: {flights[0]['price']} {flights[0]['currency']}")
-        print(f"           Date: {flights[0]['departure_date']}")
+        f = flights[0]
+        print(f"  Example: {f.origin} -> {f.destination}")
+        print(f"           Price: {f.price} {f.currency}")
+        print(f"           Date: {f.departure_time}")
         ryanair_ok = True
     else:
         print(f"  ⚠️  No flights found (API might have changed or no availability)")
-        print(f"  Response keys: {raw_data.keys() if raw_data else 'empty'}")
         ryanair_ok = False
         
 except Exception as e:
@@ -124,28 +123,27 @@ except Exception as e:
 # Test 4: Wizz Air Scraper
 print("\n[4/5] ✈️  Testing Wizz Air Scraper...")
 try:
-    from scraper import WizzAirScraper
+    from scraper import WizzairScraper
     
-    scraper = WizzAirScraper()
-    print("  Scraper initialized, searching WAW -> FCO...")
+    scraper = WizzairScraper()
+    print("  Scraper initialized, scanning WAW -> FCO/BCN...")
     
-    raw_data = scraper.search_flights(
+    # Use get_cheap_flights
+    flights = scraper.get_cheap_flights(
         origin='WAW',
-        destination='FCO',
-        date_out='2025-05-15',
-        adults=1
+        destinations=['FCO', 'BCN'],
+        max_price=1000,
+        days_ahead=60
     )
-    
-    flights = scraper.parse_flights(raw_data)
     
     if flights:
         print(f"  ✓ Found {len(flights)} flights")
-        print(f"  Example: {flights[0]['origin']} -> {flights[0]['destination']}")
-        print(f"           Price: {flights[0]['price']} {flights[0]['currency']}")
+        f = flights[0]
+        print(f"  Example: {f.origin} -> {f.destination}")
+        print(f"           Price: {f.price} {f.currency}")
         wizzair_ok = True
     else:
         print(f"  ⚠️  No flights found (API might have changed or no availability)")
-        print(f"  Response keys: {raw_data.keys() if raw_data else 'empty'}")
         wizzair_ok = False
         
 except Exception as e:
