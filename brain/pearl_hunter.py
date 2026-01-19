@@ -9,6 +9,7 @@ import os
 import sys
 import yaml
 import hashlib
+import asyncio
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional, Tuple
 from dotenv import load_dotenv
@@ -16,7 +17,7 @@ from dotenv import load_dotenv
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from scraper.unified_scraper import search_flights as unified_search_flights
+from scraper.unified_scraper import search_flights as unified_search_flights, FlightScraperSession
 from database.db import FlightDatabase
 from wordpress.publisher import WordPressPublisher
 from brain.perplexity import PerplexityAI
@@ -152,12 +153,13 @@ class PearlHunter:
         
         return dates
     
-    def scan_route(
+    async def scan_route(
         self,
         origin: str,
         destination: str,
         outbound_date: str,
-        return_date: str
+        return_date: str,
+        session: Optional[FlightScraperSession] = None
     ) -> List[Dict]:
         """
         Scan a single route for flight options.
@@ -167,20 +169,33 @@ class PearlHunter:
             destination: Destination airport code
             outbound_date: Departure date (YYYY-MM-DD)
             return_date: Return date (YYYY-MM-DD)
+            session: Optional scraper session to reuse browser context
             
         Returns:
             List of flight options with parsed data
         """
         try:
-            # Use unified scraper (SerpAPI -> Playwright fallback)
-            result = unified_search_flights(
-                origin=origin,
-                destination=destination,
-                date=outbound_date,
-                return_date=return_date,
-                adults=1,
-                currency='PLN'
-            )
+            # Use provided session or create a temporary one
+            if session:
+                result = await session.scrape_flights(
+                    origin=origin,
+                    destination=destination,
+                    date=outbound_date,
+                    return_date=return_date,
+                    adults=1,
+                    currency='PLN'
+                )
+            else:
+                # Create a temporary session if none provided
+                async with FlightScraperSession() as temp_session:
+                    result = await temp_session.scrape_flights(
+                        origin=origin,
+                        destination=destination,
+                        date=outbound_date,
+                        return_date=return_date,
+                        adults=1,
+                        currency='PLN'
+                    )
             
             if result.error:
                 print(f"  ⚠️  Error: {result.error}")
@@ -669,7 +684,7 @@ class PearlHunter:
     
     # ==================== MAIN SCANNING LOOP ====================
     
-    def scan_all_routes(self, priority_only: bool = True) -> Dict:
+    async def scan_all_routes(self, priority_only: bool = True) -> Dict:
         """
         Scan all configured routes for pearls.
         
@@ -694,49 +709,52 @@ class PearlHunter:
         origins = [o for o in self.origins if not priority_only or o.get('priority', 99) == 1]
         print(f"📍 Scanning from {len(origins)} origins")
         
-        for origin_config in origins:
-            origin = origin_config['code']
-            print(f"\n🛫 Origin: {origin} ({origin_config.get('name', '')})")
-            
-            for dest_code, dest_meta in self.destinations.items():
-                if origin == dest_code:
-                    continue  # Skip same airport
+        # Use persistent scraper session
+        async with FlightScraperSession() as session:
+            for origin_config in origins:
+                origin = origin_config['code']
+                print(f"\n🛫 Origin: {origin} ({origin_config.get('name', '')})")
                 
-                # Generate scan dates for all windows
-                for window in self.SCAN_WINDOWS:
-                    scan_dates = self.generate_scan_dates(window)
+                for dest_code, dest_meta in self.destinations.items():
+                    if origin == dest_code:
+                        continue  # Skip same airport
                     
-                    for date_pair in scan_dates[:3]:  # Limit to first 3 dates per window
-                        stats['routes_scanned'] += 1
+                    # Generate scan dates for all windows
+                    for window in self.SCAN_WINDOWS:
+                        scan_dates = self.generate_scan_dates(window)
                         
-                        print(f"  📅 {origin}→{dest_code} ({date_pair['outbound']} - {date_pair['inbound']})")
-                        
-                        flights = self.scan_route(
-                            origin,
-                            dest_code,
-                            date_pair['outbound'],
-                            date_pair['inbound']
-                        )
-                        
-                        stats['flights_found'] += len(flights)
-                        
-                        for flight in flights:
-                            is_deal, reason, score = self.is_pearl(flight, dest_meta)
+                        for date_pair in scan_dates[:3]:  # Limit to first 3 dates per window
+                            stats['routes_scanned'] += 1
+
+                            print(f"  📅 {origin}→{dest_code} ({date_pair['outbound']} - {date_pair['inbound']})")
+
+                            flights = await self.scan_route(
+                                origin,
+                                dest_code,
+                                date_pair['outbound'],
+                                date_pair['inbound'],
+                                session=session
+                            )
+
+                            stats['flights_found'] += len(flights)
                             
-                            if is_deal:
-                                status = self.handle_pearl(flight, dest_meta, score)
-                                if status in ['CREATED', 'PRICE_DROP']:
-                                    stats['pearls_found'] += 1
-                            else:
-                                # Track rejection reasons
-                                if 'Cena' in reason:
-                                    stats['rejected']['price'] += 1
-                                elif 'przesiadek' in reason or 'długi' in reason:
-                                    stats['rejected']['quality'] += 1
-                                elif 'Score' in reason:
-                                    stats['rejected']['score'] += 1
-                                elif 'Blacklist' in reason:
-                                    stats['rejected']['blacklist'] += 1
+                            for flight in flights:
+                                is_deal, reason, score = self.is_pearl(flight, dest_meta)
+
+                                if is_deal:
+                                    status = self.handle_pearl(flight, dest_meta, score)
+                                    if status in ['CREATED', 'PRICE_DROP']:
+                                        stats['pearls_found'] += 1
+                                else:
+                                    # Track rejection reasons
+                                    if 'Cena' in reason:
+                                        stats['rejected']['price'] += 1
+                                    elif 'przesiadek' in reason or 'długi' in reason:
+                                        stats['rejected']['quality'] += 1
+                                    elif 'Score' in reason:
+                                        stats['rejected']['score'] += 1
+                                    elif 'Blacklist' in reason:
+                                        stats['rejected']['blacklist'] += 1
         
         print(f"\n{'='*60}")
         print(f"📊 Scan Summary:")
@@ -750,7 +768,7 @@ class PearlHunter:
         
         return stats
     
-    def scan_single_route(self, origin: str, destination: str) -> Dict:
+    async def scan_single_route(self, origin: str, destination: str) -> Dict:
         """
         Scan a single route for testing/debugging.
         
@@ -785,7 +803,8 @@ class PearlHunter:
         
         print(f"📅 Dates: {outbound} → {inbound}")
         
-        flights = self.scan_route(origin, destination, outbound, inbound)
+        async with FlightScraperSession() as session:
+            flights = await self.scan_route(origin, destination, outbound, inbound, session=session)
         
         print(f"✈️  Found {len(flights)} flights\n")
         
@@ -824,7 +843,7 @@ def main():
     hunter = PearlHunter()
     
     # Test single route
-    hunter.scan_single_route('WAW', 'BCN')
+    asyncio.run(hunter.scan_single_route('WAW', 'BCN'))
     
     hunter.close()
 

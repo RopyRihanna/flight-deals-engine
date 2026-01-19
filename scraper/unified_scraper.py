@@ -14,6 +14,8 @@ import asyncio
 import re
 from typing import Optional, List
 from dataclasses import dataclass, field
+from playwright.async_api import async_playwright
+from fast_flights import FlightData, TFSData, Passengers
 
 
 @dataclass
@@ -44,77 +46,66 @@ class FlightsResult:
     error: Optional[str] = None
 
 
-def search_flights(
-    origin: str,
-    destination: str,
-    date: str,
-    return_date: Optional[str] = None,
-    adults: int = 1,
-    currency: str = "PLN"
-) -> FlightsResult:
-    """
-    Search for flights using Playwright.
-    
-    Args:
-        origin: Origin airport IATA code (e.g., 'WAW')
-        destination: Destination airport IATA code (e.g., 'BCN')
-        date: Departure date (YYYY-MM-DD)
-        return_date: Optional return date for round-trip
-        adults: Number of adult passengers
-        currency: Currency code
-    
-    Returns:
-        FlightsResult with flights list and Google Price Insights
-    """
-    return asyncio.run(_scrape_google_flights(
-        origin, destination, date, return_date, adults, currency
-    ))
+class FlightScraperSession:
+    """Persistent session for flight scraping to avoid repeated browser launches"""
+    def __init__(self, headless: bool = True):
+        self.headless = headless
+        self.playwright = None
+        self.browser = None
+        self.context = None
 
-
-async def _scrape_google_flights(
-    origin: str,
-    destination: str,
-    date: str,
-    return_date: Optional[str],
-    adults: int,
-    currency: str
-) -> FlightsResult:
-    """Scrape Google Flights using Playwright"""
-    
-    from playwright.async_api import async_playwright
-    from fast_flights import FlightData, TFSData, Passengers
-    
-    result = FlightsResult(source='playwright')
-    
-    # Build TFS URL for Google Flights
-    if return_date:
-        flight_data = [
-            FlightData(date=date, from_airport=origin, to_airport=destination),
-            FlightData(date=return_date, from_airport=destination, to_airport=origin)
-        ]
-        trip_type = 'round-trip'
-    else:
-        flight_data = [
-            FlightData(date=date, from_airport=origin, to_airport=destination)
-        ]
-        trip_type = 'one-way'
-    
-    tfs = TFSData.from_interface(
-        flight_data=flight_data,
-        trip=trip_type,
-        passengers=Passengers(adults=adults),
-        seat='economy'
-    )
-    
-    url = f'https://www.google.com/travel/flights?tfs={tfs.as_b64().decode()}&hl=en&curr={currency}'
-    
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        context = await browser.new_context(
+    async def __aenter__(self):
+        self.playwright = await async_playwright().start()
+        self.browser = await self.playwright.chromium.launch(headless=self.headless)
+        self.context = await self.browser.new_context(
             user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
             viewport={'width': 1920, 'height': 1080}
         )
-        page = await context.new_page()
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        if self.context:
+            await self.context.close()
+        if self.browser:
+            await self.browser.close()
+        if self.playwright:
+            await self.playwright.stop()
+
+    async def scrape_flights(
+        self,
+        origin: str,
+        destination: str,
+        date: str,
+        return_date: Optional[str] = None,
+        adults: int = 1,
+        currency: str = "PLN"
+    ) -> FlightsResult:
+        """Scrape Google Flights using existing session"""
+        result = FlightsResult(source='playwright')
+
+        # Build TFS URL for Google Flights
+        if return_date:
+            flight_data = [
+                FlightData(date=date, from_airport=origin, to_airport=destination),
+                FlightData(date=return_date, from_airport=destination, to_airport=origin)
+            ]
+            trip_type = 'round-trip'
+        else:
+            flight_data = [
+                FlightData(date=date, from_airport=origin, to_airport=destination)
+            ]
+            trip_type = 'one-way'
+
+        tfs = TFSData.from_interface(
+            flight_data=flight_data,
+            trip=trip_type,
+            passengers=Passengers(adults=adults),
+            seat='economy'
+        )
+
+        url = f'https://www.google.com/travel/flights?tfs={tfs.as_b64().decode()}&hl=en&curr={currency}'
+
+        page = await self.context.new_page()
         
         # Anti-detection
         await page.add_init_script('Object.defineProperty(navigator, "webdriver", {get: () => undefined})')
@@ -154,12 +145,12 @@ async def _scrape_google_flights(
                     # Get context around airline name
                     start = max(0, match.start() - 300)
                     end = min(len(body_text), match.end() + 300)
-                    context = body_text[start:end]
+                    context_text = body_text[start:end]
                     
                     # Extract price
-                    price_match = re.search(r'(?:PLN|zł)\s*(\d{2,5})', context, re.IGNORECASE)
+                    price_match = re.search(r'(?:PLN|zł)\s*(\d{2,5})', context_text, re.IGNORECASE)
                     if not price_match:
-                        price_match = re.search(r'(\d{2,5})\s*(?:PLN|zł)', context, re.IGNORECASE)
+                        price_match = re.search(r'(\d{2,5})\s*(?:PLN|zł)', context_text, re.IGNORECASE)
                     
                     if not price_match:
                         continue
@@ -170,21 +161,21 @@ async def _scrape_google_flights(
                     
                     # Extract duration
                     duration = 0
-                    dur_match = re.search(r'(\d+)\s*hr\s*(\d+)?\s*min', context, re.IGNORECASE)
+                    dur_match = re.search(r'(\d+)\s*hr\s*(\d+)?\s*min', context_text, re.IGNORECASE)
                     if dur_match:
                         duration = int(dur_match.group(1)) * 60 + int(dur_match.group(2) or 0)
                     
                     # Extract stops
                     stops = 0
-                    if re.search(r'nonstop|non-stop|direct', context, re.IGNORECASE):
+                    if re.search(r'nonstop|non-stop|direct', context_text, re.IGNORECASE):
                         stops = 0
-                    elif re.search(r'1\s*stop', context, re.IGNORECASE):
+                    elif re.search(r'1\s*stop', context_text, re.IGNORECASE):
                         stops = 1
-                    elif re.search(r'2\s*stop', context, re.IGNORECASE):
+                    elif re.search(r'2\s*stop', context_text, re.IGNORECASE):
                         stops = 2
                     
                     # Extract times
-                    times = re.findall(r'\d{1,2}:\d{2}\s*(?:AM|PM)?', context, re.IGNORECASE)
+                    times = re.findall(r'\d{1,2}:\d{2}\s*(?:AM|PM)?', context_text, re.IGNORECASE)
                     
                     flights_found.append({
                         'airline': airline,
@@ -255,9 +246,51 @@ async def _scrape_google_flights(
             result.error = str(e)
         
         finally:
-            await browser.close()
+            await page.close()
+
+        return result
+
+
+def search_flights(
+    origin: str,
+    destination: str,
+    date: str,
+    return_date: Optional[str] = None,
+    adults: int = 1,
+    currency: str = "PLN"
+) -> FlightsResult:
+    """
+    Search for flights using Playwright.
+
+    Args:
+        origin: Origin airport IATA code (e.g., 'WAW')
+        destination: Destination airport IATA code (e.g., 'BCN')
+        date: Departure date (YYYY-MM-DD)
+        return_date: Optional return date for round-trip
+        adults: Number of adult passengers
+        currency: Currency code
     
-    return result
+    Returns:
+        FlightsResult with flights list and Google Price Insights
+    """
+    return asyncio.run(_scrape_google_flights(
+        origin, destination, date, return_date, adults, currency
+    ))
+
+
+async def _scrape_google_flights(
+    origin: str,
+    destination: str,
+    date: str,
+    return_date: Optional[str],
+    adults: int,
+    currency: str
+) -> FlightsResult:
+    """Scrape Google Flights using Playwright"""
+    async with FlightScraperSession() as session:
+        return await session.scrape_flights(
+            origin, destination, date, return_date, adults, currency
+        )
 
 
 # === TEST ===
