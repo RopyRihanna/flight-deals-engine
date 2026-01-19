@@ -63,91 +63,60 @@ class WizzairScraper:
         self.deals: List[WizzairDeal] = []
         self._session_cookies = None
     
-    async def _get_api_via_browser(self, origin: str, destination: str, date_from: str, date_to: str) -> List[dict]:
+    async def _get_api_via_browser(self, page, origin: str, destination: str, date_from: str, date_to: str) -> List[dict]:
         """
-        Use Playwright to get API data with proper session.
-        Wizz Air requires browser-generated cookies/session.
+        Use an existing Playwright page to get API data.
         """
-        from playwright.async_api import async_playwright
-        
         flights = []
         
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(
-                headless=True,
-                args=['--disable-blink-features=AutomationControlled']
-            )
-            context = await browser.new_context(
-                user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                viewport={'width': 1280, 'height': 800}
-            )
+        try:
+            # Now make API call with session
+            api_url = f"{self.BASE_API}/search/timetable"
             
-            page = await context.new_page()
+            payload = {
+                "flightList": [{
+                    "departureStation": origin,
+                    "arrivalStation": destination,
+                    "from": date_from,
+                    "to": date_to
+                }],
+                "priceType": "regular",
+                "adultCount": 1,
+                "childCount": 0,
+                "infantCount": 0
+            }
             
-            try:
-                # First visit homepage to get session cookies
-                print(f"  🌐 Getting session from wizzair.com...")
-                await page.goto('https://wizzair.com/pl-pl', timeout=30000)
-                await page.wait_for_timeout(3000)
-                
-                # Accept cookies if present
-                try:
-                    cookie_btn = page.locator('[data-test="cookie-consent-accept-all"]')
-                    if await cookie_btn.is_visible(timeout=3000):
-                        await cookie_btn.click()
-                except:
-                    pass
-                
-                # Now make API call with session
-                api_url = f"{self.BASE_API}/search/timetable"
-                
-                payload = {
-                    "flightList": [{
-                        "departureStation": origin,
-                        "arrivalStation": destination,
-                        "from": date_from,
-                        "to": date_to
-                    }],
-                    "priceType": "regular",
-                    "adultCount": 1,
-                    "childCount": 0,
-                    "infantCount": 0
-                }
-                
-                # Use page.evaluate to make fetch with session
-                print(f"  📡 Calling API for {origin}→{destination}...")
-                response = await page.evaluate("""
-                    async (args) => {
-                        const [url, payload] = args;
-                        try {
-                            const res = await fetch(url, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'Accept': 'application/json'
-                                },
-                                body: JSON.stringify(payload)
-                            });
-                            if (!res.ok) return { error: res.status };
-                            return await res.json();
-                        } catch (e) {
-                            return { error: e.message };
-                        }
+            # Use page.evaluate to make fetch with session
+            print(f"  📡 Calling API for {origin}→{destination}...")
+            response = await page.evaluate("""
+                async (args) => {
+                    const [url, payload] = args;
+                    try {
+                        const res = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!res.ok) return { error: res.status };
+                        return await res.json();
+                    } catch (e) {
+                        return { error: e.message };
                     }
-                """, [api_url, payload])
+                }
+            """, [api_url, payload])
+
+            if 'error' in response:
+                print(f"  ⚠️ API error: {response['error']}")
+            else:
+                # Parse response
+                flights = self._parse_timetable_response(response, origin, destination)
                 
-                if 'error' in response:
-                    print(f"  ⚠️ API error: {response['error']}")
-                else:
-                    # Parse response
-                    flights = self._parse_timetable_response(response, origin, destination)
-                    
-            except Exception as e:
-                print(f"  ❌ Error: {e}")
+        except Exception as e:
+            print(f"  ❌ Error: {e}")
             
-            finally:
-                await browser.close()
-        
         return flights
     
     def _parse_timetable_response(self, data: dict, origin: str, dest: str) -> List[dict]:
@@ -181,7 +150,7 @@ class WizzairScraper:
         
         return flights
     
-    def get_cheap_flights(
+    async def get_cheap_flights(
         self,
         origin: str,
         destinations: Optional[List[str]] = None,
@@ -189,10 +158,10 @@ class WizzairScraper:
         days_ahead: int = 60
     ) -> List[WizzairDeal]:
         """
-        Get cheap Wizz Air flights from an origin.
-        
-        Note: Due to Wizz Air's anti-bot protection, this is slower than Ryanair API.
+        Get cheap Wizz Air flights from an origin, efficiently using a single browser instance.
         """
+        from playwright.async_api import async_playwright
+
         # Popular Wizz Air destinations from Poland
         default_destinations = [
             'BCN', 'LTN', 'TLV', 'ATH', 'BUD', 'SOF', 'SKG',
@@ -213,35 +182,58 @@ class WizzairScraper:
         
         all_flights = []
         
-        # Due to rate limiting, we batch carefully
-        for dest in destinations[:5]:  # Limit to avoid blocks
-            print(f"\n📍 Checking {origin}→{dest}...")
-            
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(
+                headless=True,
+                args=['--disable-blink-features=AutomationControlled']
+            )
+            context = await browser.new_context(
+                user_agent='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                viewport={'width': 1280, 'height': 800}
+            )
+            page = await context.new_page()
+
+            # First visit homepage to get session cookies
+            print(f"  🌐 Getting session from wizzair.com...")
+            await page.goto('https://wizzair.com/pl-pl', timeout=30000)
+            await page.wait_for_timeout(3000)
+
+            # Accept cookies if present
             try:
-                flights = asyncio.run(
-                    self._get_api_via_browser(origin, dest, date_from, date_to)
-                )
+                cookie_btn = page.locator('[data-test="cookie-consent-accept-all"]')
+                if await cookie_btn.is_visible(timeout=3000):
+                    await cookie_btn.click()
+            except:
+                pass
+
+            # Due to rate limiting, we batch carefully
+            for dest in destinations[:5]:  # Limit to avoid blocks
+                print(f"\n📍 Checking {origin}→{dest}...")
                 
-                for f in flights:
-                    if f['price'] <= max_price:
-                        deal = WizzairDeal(
-                            origin=origin,
-                            destination=dest,
-                            price=f['price'],
-                            currency=f.get('currency', 'PLN'),
-                            departure_date=f.get('date', '')
-                        )
-                        all_flights.append(deal)
-                
-                if flights:
-                    print(f"   Found {len(flights)} flights, {len([f for f in flights if f['price'] <= max_price])} under {max_price} PLN")
+                try:
+                    flights = await self._get_api_via_browser(page, origin, dest, date_from, date_to)
                     
-            except Exception as e:
-                print(f"   ❌ Error: {e}")
-            
-            # Be polite - wait between requests
-            import time
-            time.sleep(2)
+                    for f in flights:
+                        if f['price'] <= max_price:
+                            deal = WizzairDeal(
+                                origin=origin,
+                                destination=dest,
+                                price=f['price'],
+                                currency=f.get('currency', 'PLN'),
+                                departure_date=f.get('date', '')
+                            )
+                            all_flights.append(deal)
+
+                    if flights:
+                        print(f"   Found {len(flights)} flights, {len([f for f in flights if f['price'] <= max_price])} under {max_price} PLN")
+
+                except Exception as e:
+                    print(f"   ❌ Error: {e}")
+
+                # Be polite - wait between requests
+                await asyncio.sleep(2)
+
+            await browser.close()
         
         self.deals = sorted(all_flights, key=lambda d: d.price)
         
@@ -265,14 +257,14 @@ class WizzairScraper:
 
 
 # === TEST ===
-def test():
+async def test():
     print("🧪 Testing Wizz Air Scraper...")
     print("⚠️ Note: Wizz Air has anti-bot protection, this may be slow.\n")
     
     scraper = WizzairScraper()
     
     # Test with a single popular route
-    deals = scraper.get_cheap_flights(
+    deals = await scraper.get_cheap_flights(
         origin='WAW',
         destinations=['BCN', 'LTN'],  # Just 2 to test
         max_price=300,
@@ -283,4 +275,4 @@ def test():
 
 
 if __name__ == '__main__':
-    test()
+    asyncio.run(test())
