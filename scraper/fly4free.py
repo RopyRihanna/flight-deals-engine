@@ -585,22 +585,11 @@ class Fly4freeScraper:
         
         return self.parsed_deals
     
-    def verify_deal(self, deal: ParsedDeal) -> ParsedDeal:
+    def _prepare_verification_params(self, deal: ParsedDeal) -> Optional[dict]:
         """
-        Verify a deal by checking current price on Google Flights.
-        Updates deal.verified and deal.verified_price.
-        
-        Route handling:
-        - Round-trip (A-B-A): origin=A, destination=B, return flight
-        - Multi-city (A-B-C-A): verify first leg (A→B), mark as partial
-        - One-way (A-B): origin=A, destination=B, no return
+        Prepare parameters for flight search verification.
+        Returns dict with params or None if deal is invalid.
         """
-        # Handle import for both module and standalone usage
-        try:
-            from scraper.unified_scraper import search_flights
-        except ImportError:
-            from unified_scraper import search_flights
-        
         from datetime import datetime, timedelta
         
         # Determine origin and destination from route
@@ -636,10 +625,10 @@ class Fly4freeScraper:
         # Skip if no valid IATA codes
         if not origin or len(origin) != 3:
             print(f"  ⏭️ Skipping: invalid origin '{origin}'")
-            return deal
+            return None
         if not destination or len(destination) != 3:
             print(f"  ⏭️ Skipping: invalid destination '{destination}'")
-            return deal
+            return None
         
         # Use dates from next month if not specified
         today = datetime.now()
@@ -648,47 +637,112 @@ class Fly4freeScraper:
         
         route_type = "🔄 R/T" if is_round_trip else ("🌍 Multi" if is_multi_city else "➡️ One-way")
         
-        try:
-            result = search_flights(
-                origin=origin,
-                destination=destination,
-                date=out_date,
-                return_date=ret_date,
-                currency=deal.currency
-            )
+        return {
+            "origin": origin,
+            "destination": destination,
+            "date": out_date,
+            "return_date": ret_date,
+            "currency": deal.currency,
+            "route_type": route_type,
+            "is_multi_city": is_multi_city
+        }
+
+    def _process_verification_result(self, deal: ParsedDeal, result, params: dict) -> None:
+        """
+        Process verification result and update deal.
+        """
+        origin = params["origin"]
+        destination = params["destination"]
+        route_type = params["route_type"]
+        is_multi_city = params["is_multi_city"]
+
+        if result.flights and result.lowest_price > 0:
+            deal.verified = True
+            deal.verified_price = result.lowest_price
             
-            if result.flights and result.lowest_price > 0:
-                deal.verified = True
-                deal.verified_price = result.lowest_price
-                
-                # Check if forum price is still good
-                price_diff = deal.verified_price - deal.price
-                status = ""
-                
-                if is_multi_city:
-                    # For multi-city, just report what we found for first leg
-                    status = f"🔍 {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (first leg)"
-                elif price_diff <= 50:  # Within 50 PLN - good deal!
-                    status = f"✅ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum: {deal.price:.0f}) - VERIFIED!"
-                elif price_diff <= 100:  # Within 100 PLN - still ok
-                    status = f"✓ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum: {deal.price:.0f})"
-                else:
-                    status = f"⚠️ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum claimed: {deal.price:.0f})"
-                
-                # Add price insights if available
-                if result.price_level and result.price_level != 'typical':
-                    status += f" [prices {result.price_level.upper()}]"
-                
-                print(f"  {status}")
+            # Check if forum price is still good
+            price_diff = deal.verified_price - deal.price
+            status = ""
+
+            if is_multi_city:
+                # For multi-city, just report what we found for first leg
+                status = f"🔍 {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (first leg)"
+            elif price_diff <= 50:  # Within 50 PLN - good deal!
+                status = f"✅ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum: {deal.price:.0f}) - VERIFIED!"
+            elif price_diff <= 100:  # Within 100 PLN - still ok
+                status = f"✓ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum: {deal.price:.0f})"
             else:
-                print(f"  ❌ {route_type} {origin}→{destination}: No flights found")
+                status = f"⚠️ {route_type} {origin}→{destination}: {deal.verified_price:.0f} {deal.currency} (forum claimed: {deal.price:.0f})"
+
+            # Add price insights if available
+            if result.price_level and result.price_level != 'typical':
+                status += f" [prices {result.price_level.upper()}]"
+
+            print(f"  {status}")
+        else:
+            print(f"  ❌ {route_type} {origin}→{destination}: No flights found")
+
+    def verify_deal(self, deal: ParsedDeal) -> ParsedDeal:
+        """
+        Verify a deal by checking current price on Google Flights.
+        Updates deal.verified and deal.verified_price.
+        """
+        # Handle import for both module and standalone usage
+        try:
+            from scraper.unified_scraper import search_flights
+        except ImportError:
+            from unified_scraper import search_flights
+
+        params = self._prepare_verification_params(deal)
+        if not params:
+            return deal
+
+        # Extract params needed for search
+        search_params = {k: v for k, v in params.items() if k in ['origin', 'destination', 'date', 'return_date', 'currency']}
+
+        try:
+            result = search_flights(**search_params)
+            self._process_verification_result(deal, result, params)
                 
         except Exception as e:
             print(f"  ❌ Error: {e}")
-            print(f"  ❌ Error verifying {deal.origin}→{deal.destination}: {e}")
+            print(f"  ❌ Error verifying {params['origin']}→{params['destination']}: {e}")
         
         return deal
     
+    async def _verify_all_deals_async(self, deals: List[ParsedDeal]) -> List[ParsedDeal]:
+        """
+        Async batch verification of deals using persistent browser session.
+        """
+        # Handle import
+        try:
+            from scraper.unified_scraper import FlightScraperSession
+        except ImportError:
+            from unified_scraper import FlightScraperSession
+
+        verified_deals = []
+        async with FlightScraperSession() as session:
+            for i, deal in enumerate(deals):
+                print(f"\n  [{i+1}/{len(deals)}] {deal.title[:40]}...")
+
+                params = self._prepare_verification_params(deal)
+                if not params:
+                    verified_deals.append(deal)
+                    continue
+
+                search_params = {k: v for k, v in params.items() if k in ['origin', 'destination', 'date', 'return_date', 'currency']}
+
+                try:
+                    result = await session.search_flights(**search_params)
+                    self._process_verification_result(deal, result, params)
+                except Exception as e:
+                     print(f"  ❌ Error: {e}")
+                     print(f"  ❌ Error verifying {params['origin']}→{params['destination']}: {e}")
+
+                verified_deals.append(deal)
+
+        return verified_deals
+
     def verify_all_deals(self, max_verify: int = 5) -> List[ParsedDeal]:
         """
         Verify parsed deals through Google Flights.
@@ -703,13 +757,7 @@ class Fly4freeScraper:
         
         print(f"\n🔍 Verifying {min(max_verify, len(verifiable))} deals via Google Flights...")
         
-        verified_deals = []
-        for i, deal in enumerate(verifiable[:max_verify]):
-            print(f"\n  [{i+1}/{min(max_verify, len(verifiable))}] {deal.title[:40]}...")
-            self.verify_deal(deal)
-            verified_deals.append(deal)
-        
-        return verified_deals
+        return asyncio.run(self._verify_all_deals_async(verifiable[:max_verify]))
     
     def print_parsed_deals(self):
         """Print parsed deals with full details"""
