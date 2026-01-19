@@ -13,7 +13,8 @@ Features:
 import asyncio
 import random
 import re
-from typing import List, Optional, Dict, Any
+import json
+from typing import List, Optional, Dict, Any, Union
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -34,6 +35,15 @@ USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36",
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+]
+
+# === KNOWN AIRLINES ===
+KNOWN_AIRLINES = [
+    'Ryanair', 'Wizz Air', 'Wizz', 'LOT', 'Lufthansa',
+    'British Airways', 'EasyJet', 'easyJet', 'KLM',
+    'Air France', 'Swiss', 'Austrian', 'SAS', 'Norwegian',
+    'Vueling', 'Iberia', 'TAP Portugal', 'Eurowings', 'Finnair',
+    'Emirates', 'Qatar Airways', 'Turkish Airlines'
 ]
 
 # === STEALTH SCRIPT ===
@@ -116,6 +126,103 @@ class FlightsResult:
     error: Optional[str] = None
 
 
+def recursive_extract_flights(data: Any, results: List[FlightInfo], currency: str, date: str, origin: str, destination: str):
+    """
+    Recursively search JSON data for flight patterns.
+    Heuristic: Look for a list containing a known airline name AND formatted price string.
+    """
+    if isinstance(data, list):
+        # Check if this list itself represents a flight leg/segment
+
+        airline_found = None
+        price_found = 0.0
+        duration_found = 0
+        raw_text = ""
+
+        # Helper regexes
+        curr_escaped = re.escape(currency)
+        # Matches "123 PLN", "PLN 123", "123.00 PLN"
+        price_regex = re.compile(rf'(?:^|\s)(\d[\d\s,.]*)\s*{curr_escaped}|{curr_escaped}\s*(\d[\d\s,.]*)', re.IGNORECASE)
+        # Matches "2 hr 30 min", "2h 30m"
+        duration_regex = re.compile(r'(\d+)\s*(?:hr|h)(?:\s*(\d+)\s*(?:min|m))?', re.IGNORECASE)
+
+        # 1. Scan items in the list
+        for item in data:
+            if isinstance(item, str):
+                # Check for airline
+                if not airline_found:
+                    for known in KNOWN_AIRLINES:
+                        if known.lower() in item.lower():
+                            airline_found = known
+                            raw_text += item + " "
+                            break
+
+                # Check for price string
+                if not price_found:
+                    pm = price_regex.search(item)
+                    if pm:
+                        try:
+                            val_str = (pm.group(1) or pm.group(2)).replace(',', '').replace(' ', '')
+                            val = float(val_str)
+                            if 20 < val < 50000: # Sanity check
+                                price_found = val
+                                raw_text += item + " "
+                        except:
+                            pass
+
+                # Check for duration string
+                if not duration_found:
+                    dm = duration_regex.search(item)
+                    if dm:
+                        try:
+                            hrs = int(dm.group(1))
+                            mins = int(dm.group(2) or 0)
+                            duration_found = hrs * 60 + mins
+                            raw_text += item + " "
+                        except:
+                            pass
+
+        # 2. If both airline and price found in this structure, we consider it a flight
+        if airline_found and price_found > 0:
+            results.append(FlightInfo(
+                airline=airline_found,
+                price=price_found,
+                currency=currency,
+                departure_date=date,
+                duration=duration_found,
+                origin=origin,
+                destination=destination,
+                raw=raw_text.strip()[:200]
+            ))
+            return # Don't recurse into this structure
+
+        # Recurse
+        for item in data:
+            recursive_extract_flights(item, results, currency, date, origin, destination)
+
+    elif isinstance(data, dict):
+        for key, value in data.items():
+            recursive_extract_flights(value, results, currency, date, origin, destination)
+
+
+def parse_xhr_data(
+    data_list: List[Any],
+    currency: str,
+    date: str,
+    origin: str,
+    destination: str
+) -> List[FlightInfo]:
+    """Parse list of captured XHR data objects"""
+    flights = []
+    for data in data_list:
+        try:
+            recursive_extract_flights(data, flights, currency, date, origin, destination)
+        except Exception as e:
+            print(f"    ⚠️ Error parsing XHR chunk: {e}")
+
+    return flights
+
+
 def _build_tfs_url(
     origin: str,
     destination: str,
@@ -154,7 +261,7 @@ async def _scrape_flights(
     """Scrape flights with stealth mode and network interception"""
     
     result = FlightsResult()
-    xhr_flights: List[Dict] = []
+    xhr_flights: List[Any] = []
     
     # Build TFS URL (correct format)
     url = _build_tfs_url(origin, destination, date, return_date, adults, currency)
@@ -197,15 +304,36 @@ async def _scrape_flights(
         async def handle_response(response: Response):
             """Capture flight data from XHR responses"""
             try:
-                if '/search' in response.url and response.status == 200:
-                    content_type = response.headers.get('content-type', '')
-                    if 'json' in content_type or 'protobuf' in content_type:
-                        try:
-                            data = await response.json()
+                # Broaden the filter to capture potential flight data
+                if response.status == 200 and 'google.com' in response.url:
+                    is_potential_target = False
+                    if '/search' in response.url: is_potential_target = True
+                    if 'GetShoppingResults' in response.url: is_potential_target = True
+                    if 'Batchexecute' in response.url: is_potential_target = True
+                    if 'GetAsyncData' in response.url: is_potential_target = True
+
+                    if is_potential_target:
+                        content_type = response.headers.get('content-type', '')
+                        text = await response.text()
+
+                        data = None
+                        # Handle JSON
+                        if 'json' in content_type:
+                            try:
+                                data = await response.json()
+                            except:
+                                pass
+
+                        # Handle XSSI protected JSON
+                        if not data and text.startswith(")]}'"):
+                            try:
+                                data = json.loads(text[4:])
+                            except:
+                                pass
+
+                        if data:
                             xhr_flights.append(data)
-                            print(f"    📡 Captured XHR: {response.url[:60]}...")
-                        except:
-                            pass  # Not JSON or failed to parse
+                            print(f"    📡 Captured XHR/Data: {response.url[:60]}...")
             except:
                 pass  # Ignore errors in response handling
         
@@ -260,9 +388,23 @@ async def _scrape_flights(
             # === EXTRACTION: Try XHR first, then DOM ===
             if xhr_flights:
                 print(f"  📥 Processing {len(xhr_flights)} XHR responses...")
-                result.source = 'xhr'
-                # TODO: Parse XHR data (requires reverse engineering protobuf)
-                # For now, fall through to DOM extraction
+
+                parsed_flights = parse_xhr_data(xhr_flights, currency, date, origin, destination)
+
+                if parsed_flights:
+                    print(f"  ✅ Extracted {len(parsed_flights)} flights from XHR")
+                    result.source = 'xhr'
+                    result.flights = parsed_flights
+
+                    # Sort and calculate stats
+                    result.flights.sort(key=lambda x: x.price)
+                    result.lowest_price = result.flights[0].price
+                    prices = [f.price for f in result.flights]
+                    result.typical_price = sum(prices) / len(prices)
+
+                    return result # Return early if XHR successful
+                else:
+                    print("  ⚠️ XHR parsing yielded no flights, falling back to DOM")
             
             # === DOM EXTRACTION (Primary for now) ===
             print("  📥 Extracting from DOM...")
@@ -271,12 +413,7 @@ async def _scrape_flights(
             flights_data = await page.evaluate("""
                 () => {
                     const results = [];
-                    const KNOWN_AIRLINES = [
-                        'Ryanair', 'Wizz Air', 'Wizz', 'LOT', 'Lufthansa', 
-                        'British Airways', 'EasyJet', 'easyJet', 'KLM', 
-                        'Air France', 'Swiss', 'Austrian', 'SAS', 'Norwegian',
-                        'Vueling', 'Iberia', 'TAP Portugal', 'Eurowings', 'Finnair'
-                    ];
+                    const KNOWN_AIRLINES = """ + json.dumps(KNOWN_AIRLINES) + """;
                     
                     // Look for flight cards using data attributes (more stable than classes)
                     const flightItems = document.querySelectorAll('li[data-ved], [role="listitem"]');
@@ -398,7 +535,7 @@ async def _scrape_flights(
                 prices = [f.price for f in result.flights]
                 result.typical_price = sum(prices) / len(prices)
             
-            print(f"  ✅ Found {len(result.flights)} unique flights")
+            print(f"  ✅ Found {len(result.flights)} unique flights from DOM")
             
         except Exception as e:
             result.error = str(e)
