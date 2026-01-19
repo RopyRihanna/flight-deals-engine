@@ -14,6 +14,7 @@ Usage:
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import List, Optional
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from ryanair import Ryanair
 
 
@@ -162,18 +163,31 @@ class RyanairScraper:
         print(f"🛫 Airports: {', '.join(airports_to_scan)}")
         print(f"=" * 50)
         
-        for airport in airports_to_scan:
-            print(f"\n📍 Scanning {airport} ({POLISH_AIRPORTS.get(airport, airport)})...")
+        def _scan_worker(airport_code):
+            print(f"\n📍 Scanning {airport_code} ({POLISH_AIRPORTS.get(airport_code, airport_code)})...")
             
-            airport_deals = self.scan_airport(
-                airport,
+            deals = self.scan_airport(
+                airport_code,
                 max_price=max_price,
                 days_ahead_min=days_ahead_min,
                 days_ahead_max=days_ahead_max
             )
             
-            print(f"   Found {len(airport_deals)} cheap flights")
-            self.deals.extend(airport_deals)
+            print(f"   Found {len(deals)} cheap flights ({airport_code})")
+            return deals
+
+        with ThreadPoolExecutor(max_workers=10) as executor:
+            future_to_airport = {
+                executor.submit(_scan_worker, airport): airport
+                for airport in airports_to_scan
+            }
+
+            for future in as_completed(future_to_airport):
+                try:
+                    airport_deals = future.result()
+                    self.deals.extend(airport_deals)
+                except Exception as exc:
+                    print(f"   ⚠️ Worker exception: {exc}")
         
         # Sort by price
         self.deals.sort(key=lambda d: d.price)
