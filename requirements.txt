@@ -18,3 +18,4 @@ pytest
 pytest-asyncio
 fast-flights
 streamlit
+ryanair-py==3.0.0
