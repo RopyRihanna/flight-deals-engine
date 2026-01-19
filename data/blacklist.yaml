@@ -1,0 +1,31 @@
+# Blacklist Configuration
+# Routes and airlines to skip during Pearl Hunting
+
+# Problematic routes - frequent cancellations, bad API data, etc.
+routes:
+  # - origin: WAW
+  #   destination: BER
+  #   reason: "Frequent cancellations Berlin Express"
+  
+  # No routes currently blacklisted
+  # Add routes here as issues are discovered
+
+# Problematic airlines
+airlines:
+  # - name: "Some Airline"
+  #   reason: "Unreliable operations"
+  
+  # No airlines currently blacklisted
+
+# Time windows to avoid (e.g., major events with inflated prices)
+seasonal_blackout:
+  # - start_date: "2025-12-20"
+  #   end_date: "2025-12-31"
+  #   reason: "Christmas - artificially high prices"
+  
+  # No seasonal blackouts currently configured
+
+# Notes:
+# - Add routes here when you notice frequent issues
+# - Log reason for blacklisting for future reference
+# - Review quarterly and remove fixed items

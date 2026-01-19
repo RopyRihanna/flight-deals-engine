@@ -1,0 +1,99 @@
+# Polish Airports Configuration
+# Origins for Pearl Hunter scanning
+
+origins:
+  # Major international airports
+  - code: WAW
+    name: Warszawa Chopin
+    city: Warszawa
+    priority: 1
+    
+  - code: KRK
+    name: Kraków Balice
+    city: Kraków
+    priority: 1
+    
+  - code: GDN
+    name: Gdańsk Lech Wałęsa
+    city: Gdańsk
+    priority: 1
+    
+  - code: KTW
+    name: Katowice Pyrzowice
+    city: Katowice
+    priority: 1
+    
+  - code: WRO
+    name: Wrocław Kopernik
+    city: Wrocław
+    priority: 1
+    
+  - code: POZ
+    name: Poznań Ławica
+    city: Poznań
+    priority: 1
+
+  # Secondary airports
+  - code: WMI
+    name: Warszawa Modlin
+    city: Warszawa
+    priority: 2
+    notes: Głównie Ryanair
+    
+  - code: RZE
+    name: Rzeszów Jasionka
+    city: Rzeszów
+    priority: 2
+    
+  - code: SZZ
+    name: Szczecin Goleniów
+    city: Szczecin
+    priority: 2
+    
+  - code: LUZ
+    name: Lublin
+    city: Lublin
+    priority: 2
+    
+  - code: BZG
+    name: Bydgoszcz
+    city: Bydgoszcz
+    priority: 2
+    
+  - code: LCJ
+    name: Łódź Lublinek
+    city: Łódź
+    priority: 3
+    notes: Ograniczone połączenia
+
+  # === LOTNISKA PRZYGRANICZNE ===
+  # Często tańsze alternatywy dla mieszkańców południowej/zachodniej Polski
+  
+  - code: BER
+    name: Berlin Brandenburg
+    city: Berlin
+    country: Niemcy
+    priority: 2
+    notes: Dla Wrocławia, Poznania, zachodniego Mazowsza. Często 30-40% tańsze niż WAW.
+    
+  - code: VIE
+    name: Wiedeń Schwechat
+    city: Wiedeń
+    country: Austria
+    priority: 2
+    notes: Dla Krakowa, Rzeszowa, Śląska. Hub Austrian/Lufthansa - dobre na długie dystanse.
+    
+  - code: BUD
+    name: Budapeszt Liszt Ferenc
+    city: Budapeszt
+    country: Węgry
+    priority: 2
+    notes: Dla południa Polski. Wizz Air hub - mega tanie loty do Azji i Bliskiego Wschodu.
+    
+  - code: PRG
+    name: Praga Václav Havel
+    city: Praga
+    country: Czechy
+    priority: 3
+    notes: Dla Śląska. Smartwings + tradycyjne linie.
+

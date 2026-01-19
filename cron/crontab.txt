@@ -1,0 +1,20 @@
+# ===========================================
+# FLIGHT DEALS - CRON CONFIGURATION
+# ===========================================
+# Skan raz dziennie o 14:00 (po południu)
+# 
+# Instalacja na VPS:
+#   crontab -e
+#   Wklej poniższe linie (dostosuj ścieżki)
+# ===========================================
+
+# Zmienne - DOSTOSUJ DO SWOJEGO VPS
+PROJECT_DIR=/home/user/azure-nova
+PYTHON=/usr/bin/python3
+LOG_DIR=/home/user/azure-nova/logs
+
+# ===========================================
+# GŁÓWNY SKAN - CODZIENNIE O 14:00
+# ===========================================
+# Skanuje Ryanair + Fly4free, publikuje top 10 na WordPress
+0 14 * * * cd $PROJECT_DIR && $PYTHON run_publish_deals.py --publish --limit 10 --max-price 500 >> $LOG_DIR/daily_scan.log 2>&1

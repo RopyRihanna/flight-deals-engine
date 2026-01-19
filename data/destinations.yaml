@@ -1,0 +1,696 @@
+# Destinations Meta Configuration
+# Pearl thresholds for round-trip flights (PLN, per person)
+
+destinations:
+  # === HISZPANIA (CITY BREAKS) ===
+  BCN:
+    name: Barcelona
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 350
+    typical_price_rnd_trip_pln: 600
+    typical_duration_minutes: 180  # ~3h bezpośredni
+    tags: [miasto, plaża, architektura, gaudi]
+
+  MAD:
+    name: Madryt
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 380
+    typical_price_rnd_trip_pln: 620
+    typical_duration_minutes: 210
+    tags: [miasto, kultura, muzea]
+
+  AGP:
+    name: Malaga
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 300
+    typical_price_rnd_trip_pln: 520
+    typical_duration_minutes: 190
+    tags: [plaża, costa_del_sol, słońce]
+
+  ALC:
+    name: Alicante
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 480
+    typical_duration_minutes: 185
+    tags: [plaża, costa_blanca, słońce]
+
+  PMI:
+    name: Palma de Mallorca
+    country: Hiszpania
+    continent: Europa
+    region: Baleary
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 400
+    typical_price_rnd_trip_pln: 700
+    typical_duration_minutes: 175
+    tags: [wyspa, plaża, luksus]
+
+  IBZ:
+    name: Ibiza
+    country: Hiszpania
+    continent: Europa
+    region: Baleary
+    trip_type: impreza
+    max_price_rnd_trip_pln: 450
+    typical_price_rnd_trip_pln: 750
+    typical_duration_minutes: 175
+    tags: [wyspa, plaża, impreza, kluby]
+
+  VLC:
+    name: Walencja
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 320
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 180
+    tags: [miasto, plaża, paella]
+
+  SVQ:
+    name: Sewilla
+    country: Hiszpania
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 400
+    typical_price_rnd_trip_pln: 650
+    typical_duration_minutes: 210
+    tags: [miasto, flamenco, andaluzja]
+
+  # === WYSPY KANARYJSKIE ===
+  TFS:
+    name: Teneryfa
+    country: Hiszpania
+    continent: Europa
+    region: Wyspy Kanaryjskie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 900
+    typical_price_rnd_trip_pln: 1600
+    typical_duration_minutes: 280
+    tags: [wyspa, słońce, wulkan, zima_w_ciepłe]
+
+  LPA:
+    name: Gran Canaria
+    country: Hiszpania
+    continent: Europa
+    region: Wyspy Kanaryjskie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 850
+    typical_price_rnd_trip_pln: 1500
+    typical_duration_minutes: 280
+    tags: [wyspa, słońce, wydmy, zima_w_ciepłe]
+
+  ACE:
+    name: Lanzarote
+    country: Hiszpania
+    continent: Europa
+    region: Wyspy Kanaryjskie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 900
+    typical_price_rnd_trip_pln: 1550
+    typical_duration_minutes: 275
+    tags: [wyspa, wulkany, plaża]
+
+  FUE:
+    name: Fuerteventura
+    country: Hiszpania
+    continent: Europa
+    region: Wyspy Kanaryjskie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 880
+    typical_price_rnd_trip_pln: 1500
+    typical_duration_minutes: 280
+    tags: [wyspa, plaża, windsurfing]
+
+  # === WŁOCHY ===
+  FCO:
+    name: Rzym
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 300
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 140
+    tags: [miasto, historia, watykan, koloseum]
+
+  MXP:
+    name: Mediolan
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 250
+    typical_price_rnd_trip_pln: 450
+    typical_duration_minutes: 120
+    tags: [miasto, moda, zakupy]
+
+  VCE:
+    name: Wenecja
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 500
+    typical_duration_minutes: 110
+    tags: [miasto, romantyka, gondole]
+
+  NAP:
+    name: Neapol
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 320
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 150
+    tags: [miasto, pizza, wezuwiusz, pompeje]
+
+  BGY:
+    name: Bergamo
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 200
+    typical_price_rnd_trip_pln: 380
+    typical_duration_minutes: 110
+    tags: [miasto, alpy, tanie]
+
+  BLQ:
+    name: Bolonia
+    country: Włochy
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 480
+    typical_duration_minutes: 120
+    tags: [miasto, jedzenie, uniwersytet]
+
+  # === WIELKA BRYTANIA ===
+  STN:
+    name: Londyn Stansted
+    country: Wielka Brytania
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 180
+    typical_price_rnd_trip_pln: 350
+    typical_duration_minutes: 140
+    tags: [miasto, kultura, zakupy]
+
+  LTN:
+    name: Londyn Luton
+    country: Wielka Brytania
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 200
+    typical_price_rnd_trip_pln: 400
+    typical_duration_minutes: 145
+    tags: [miasto, kultura, zakupy]
+
+  LGW:
+    name: Londyn Gatwick
+    country: Wielka Brytania
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 220
+    typical_price_rnd_trip_pln: 420
+    typical_duration_minutes: 150
+    tags: [miasto, kultura, zakupy]
+
+  MAN:
+    name: Manchester
+    country: Wielka Brytania
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 200
+    typical_price_rnd_trip_pln: 380
+    typical_duration_minutes: 150
+    tags: [miasto, piłka_nożna]
+
+  EDI:
+    name: Edynburg
+    country: Wielka Brytania
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 250
+    typical_price_rnd_trip_pln: 450
+    typical_duration_minutes: 160
+    tags: [miasto, zamek, whisky, szkocja]
+
+  # === FRANCJA ===
+  CDG:
+    name: Paryż CDG
+    country: Francja
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 500
+    typical_duration_minutes: 130
+    tags: [miasto, romantyka, wieża_eiffla]
+
+  ORY:
+    name: Paryż Orly
+    country: Francja
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 260
+    typical_price_rnd_trip_pln: 480
+    typical_duration_minutes: 130
+    tags: [miasto, romantyka]
+
+  NCE:
+    name: Nicea
+    country: Francja
+    continent: Europa
+    region: Riwiera Francuska
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 380
+    typical_price_rnd_trip_pln: 650
+    typical_duration_minutes: 140
+    tags: [plaża, luksus, riviera]
+
+  MRS:
+    name: Marsylia
+    country: Francja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 350
+    typical_price_rnd_trip_pln: 580
+    typical_duration_minutes: 140
+    tags: [miasto, port, prowansja]
+
+  # === NIEMCY ===
+  BER:
+    name: Berlin
+    country: Niemcy
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 180
+    typical_price_rnd_trip_pln: 320
+    typical_duration_minutes: 80
+    tags: [miasto, historia, kluby, mur]
+
+  MUC:
+    name: Monachium
+    country: Niemcy
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 200
+    typical_price_rnd_trip_pln: 380
+    typical_duration_minutes: 90
+    tags: [miasto, piwo, oktoberfest, alpy]
+
+  FRA:
+    name: Frankfurt
+    country: Niemcy
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 220
+    typical_price_rnd_trip_pln: 400
+    typical_duration_minutes: 100
+    tags: [miasto, biznes, hub]
+
+  # === INNE EUROPA ===
+  AMS:
+    name: Amsterdam
+    country: Holandia
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 250
+    typical_price_rnd_trip_pln: 450
+    typical_duration_minutes: 120
+    tags: [miasto, kanały, muzea, rowery]
+
+  BRU:
+    name: Bruksela
+    country: Belgia
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 230
+    typical_price_rnd_trip_pln: 420
+    typical_duration_minutes: 120
+    tags: [miasto, czekolada, piwo, EU]
+
+  VIE:
+    name: Wiedeń
+    country: Austria
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 230
+    typical_price_rnd_trip_pln: 400
+    typical_duration_minutes: 85
+    tags: [miasto, muzyka, pałace, kawiarnie]
+
+  PRG:
+    name: Praga
+    country: Czechy
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 180
+    typical_price_rnd_trip_pln: 300
+    typical_duration_minutes: 70
+    tags: [miasto, piwo, most_karola, tanie]
+
+  BUD:
+    name: Budapeszt
+    country: Węgry
+    continent: Europa
+    region: Europa Środkowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 180
+    typical_price_rnd_trip_pln: 320
+    typical_duration_minutes: 80
+    tags: [miasto, termy, dunaj, tanie]
+
+  LIS:
+    name: Lizbona
+    country: Portugalia
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 400
+    typical_price_rnd_trip_pln: 700
+    typical_duration_minutes: 210
+    tags: [miasto, fado, tramwaje, pasteis]
+
+  OPO:
+    name: Porto
+    country: Portugalia
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 380
+    typical_price_rnd_trip_pln: 650
+    typical_duration_minutes: 200
+    tags: [miasto, wino, duero]
+
+  ATH:
+    name: Ateny
+    country: Grecja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 380
+    typical_price_rnd_trip_pln: 650
+    typical_duration_minutes: 170
+    tags: [miasto, akropol, historia]
+
+  DUB:
+    name: Dublin
+    country: Irlandia
+    continent: Europa
+    region: Europa Zachodnia
+    trip_type: city_break
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 500
+    typical_duration_minutes: 180
+    tags: [miasto, piwo, guinness, puby]
+
+  CPH:
+    name: Kopenhaga
+    country: Dania
+    continent: Europa
+    region: Europa Północna
+    trip_type: city_break
+    max_price_rnd_trip_pln: 280
+    typical_price_rnd_trip_pln: 480
+    typical_duration_minutes: 100
+    tags: [miasto, design, hygge]
+
+  OSL:
+    name: Oslo
+    country: Norwegia
+    continent: Europa
+    region: Europa Północna
+    trip_type: city_break
+    max_price_rnd_trip_pln: 350
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 120
+    tags: [miasto, fiordy, natura]
+
+  ARN:
+    name: Sztokholm
+    country: Szwecja
+    continent: Europa
+    region: Europa Północna
+    trip_type: city_break
+    max_price_rnd_trip_pln: 320
+    typical_price_rnd_trip_pln: 520
+    typical_duration_minutes: 110
+    tags: [miasto, wyspy, design]
+
+  HEL:
+    name: Helsinki
+    country: Finlandia
+    continent: Europa
+    region: Europa Północna
+    trip_type: city_break
+    max_price_rnd_trip_pln: 350
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 120
+    tags: [miasto, sauna, design]
+
+  REK:
+    name: Reykjavik
+    country: Islandia
+    continent: Europa
+    region: Europa Północna
+    trip_type: przygoda
+    max_price_rnd_trip_pln: 800
+    typical_price_rnd_trip_pln: 1400
+    typical_duration_minutes: 240
+    tags: [natura, gejzery, zorza, lodowce]
+
+  # === GRECKIE WYSPY ===
+  SKG:
+    name: Saloniki
+    country: Grecja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: city_break
+    max_price_rnd_trip_pln: 350
+    typical_price_rnd_trip_pln: 600
+    typical_duration_minutes: 150
+    tags: [miasto, historia, plaża]
+
+  CFU:
+    name: Korfu
+    country: Grecja
+    continent: Europa
+    region: Wyspy Greckie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 500
+    typical_price_rnd_trip_pln: 850
+    typical_duration_minutes: 160
+    tags: [wyspa, plaża, słońce]
+
+  RHO:
+    name: Rodos
+    country: Grecja
+    continent: Europa
+    region: Wyspy Greckie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 600
+    typical_price_rnd_trip_pln: 1000
+    typical_duration_minutes: 180
+    tags: [wyspa, plaża, historia]
+
+  HER:
+    name: Kreta (Heraklion)
+    country: Grecja
+    continent: Europa
+    region: Wyspy Greckie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 550
+    typical_price_rnd_trip_pln: 950
+    typical_duration_minutes: 180
+    tags: [wyspa, plaża, historia, minos]
+
+  ZTH:
+    name: Zakynthos
+    country: Grecja
+    continent: Europa
+    region: Wyspy Greckie
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 550
+    typical_price_rnd_trip_pln: 900
+    typical_duration_minutes: 165
+    tags: [wyspa, plaża, navagio]
+
+  # === CHORWACJA ===
+  DBV:
+    name: Dubrownik
+    country: Chorwacja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 380
+    typical_price_rnd_trip_pln: 650
+    typical_duration_minutes: 110
+    tags: [miasto, plaża, gra_o_tron, mury]
+
+  SPU:
+    name: Split
+    country: Chorwacja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 320
+    typical_price_rnd_trip_pln: 550
+    typical_duration_minutes: 100
+    tags: [miasto, plaża, pałac_dioklecjana]
+
+  ZAD:
+    name: Zadar
+    country: Chorwacja
+    continent: Europa
+    region: Europa Południowa
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 300
+    typical_price_rnd_trip_pln: 520
+    typical_duration_minutes: 95
+    tags: [miasto, plaża, zachód_słońca]
+
+  # === EGZOTYKA ===
+  BKK:
+    name: Bangkok
+    country: Tajlandia
+    continent: Azja
+    region: Azja Południowo-Wschodnia
+    trip_type: egzotyka
+    max_price_rnd_trip_pln: 2200
+    typical_price_rnd_trip_pln: 3500
+    typical_duration_minutes: 660
+    tags: [egzotyka, świątynie, jedzenie]
+
+  DXB:
+    name: Dubaj
+    country: ZEA
+    continent: Azja
+    region: Bliski Wschód
+    trip_type: egzotyka
+    max_price_rnd_trip_pln: 1200
+    typical_price_rnd_trip_pln: 2000
+    typical_duration_minutes: 360
+    tags: [luksus, plaża, zakupy, wieżowce]
+
+  CMB:
+    name: Kolombo
+    country: Sri Lanka
+    continent: Azja
+    region: Azja Południowa
+    trip_type: egzotyka
+    max_price_rnd_trip_pln: 2000
+    typical_price_rnd_trip_pln: 3200
+    typical_duration_minutes: 600
+    tags: [egzotyka, herbata, safari, plaże]
+
+  MLE:
+    name: Malediwy
+    country: Malediwy
+    continent: Azja
+    region: Ocean Indyjski
+    trip_type: egzotyka
+    max_price_rnd_trip_pln: 2800
+    typical_price_rnd_trip_pln: 4500
+    typical_duration_minutes: 600
+    tags: [luksus, plaża, nurkowanie, all_inclusive]
+
+  MRU:
+    name: Mauritius
+    country: Mauritius
+    continent: Afryka
+    region: Ocean Indyjski
+    trip_type: egzotyka
+    max_price_rnd_trip_pln: 2500
+    typical_price_rnd_trip_pln: 4000
+    typical_duration_minutes: 690
+    tags: [egzotyka, plaża, luksus]
+
+  # === AFRYKA ===
+  RAK:
+    name: Marrakesz
+    country: Maroko
+    continent: Afryka
+    region: Afryka Północna
+    trip_type: city_break
+    max_price_rnd_trip_pln: 450
+    typical_price_rnd_trip_pln: 750
+    typical_duration_minutes: 230
+    tags: [miasto, bazary, medina, sahara]
+
+  AGA:
+    name: Agadir
+    country: Maroko
+    continent: Afryka
+    region: Afryka Północna
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 480
+    typical_price_rnd_trip_pln: 800
+    typical_duration_minutes: 240
+    tags: [plaża, słońce, all_inclusive]
+
+  SSH:
+    name: Sharm el-Sheikh
+    country: Egipt
+    continent: Afryka
+    region: Afryka Północna
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 700
+    typical_price_rnd_trip_pln: 1200
+    typical_duration_minutes: 280
+    tags: [plaża, nurkowanie, słońce]
+
+  HRG:
+    name: Hurghada
+    country: Egipt
+    continent: Afryka
+    region: Afryka Północna
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 680
+    typical_price_rnd_trip_pln: 1150
+    typical_duration_minutes: 270
+    tags: [plaża, nurkowanie, morze_czerwone]
+
+  TUN:
+    name: Tunis
+    country: Tunezja
+    continent: Afryka
+    region: Afryka Północna
+    trip_type: wakacje
+    max_price_rnd_trip_pln: 600
+    typical_price_rnd_trip_pln: 1000
+    typical_duration_minutes: 180
+    tags: [plaża, historia, kartagina]

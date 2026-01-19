@@ -1,0 +1,187 @@
+# Priority Routes Configuration
+# Routes that should be scanned more frequently due to high deal potential
+
+# === TOP 20 PRIORITY ROUTES ===
+# Based on: price wars, hub competition, popularity among Polish travelers
+# These routes get scanned every 30 minutes instead of every 2 hours
+
+priority_routes:
+  tier_1:  # Scan every 30 minutes - highest deal potential
+    - origin: WAW
+      destination: STN
+      reason: "Ryanair/Wizz cenowa wojna"
+      
+    - origin: KRK
+      destination: BCN
+      reason: "Najpopularniejszy city break"
+      
+    - origin: KTW
+      destination: STN
+      reason: "Wizz Air hub Katowice"
+      
+    - origin: WAW
+      destination: BCN
+      reason: "Duża konkurencja"
+      
+    - origin: WRO
+      destination: LTN
+      reason: "Tanie z Wrocławia"
+      
+    - origin: GDN
+      destination: OSL
+      reason: "Praca + turystyka Norwegia"
+      
+    - origin: WAW
+      destination: FCO
+      reason: "Weekend w Rzymie - LOT vs Ryanair"
+      
+    - origin: KRK
+      destination: BGY
+      reason: "Bergamo = tani Mediolan"
+      
+    - origin: WAW
+      destination: AMS
+      reason: "LOT vs KLM konkurencja"
+      
+    - origin: WMI
+      destination: DUB
+      reason: "Ryanair hub Dublin"
+
+  tier_2:  # Scan every 1 hour - medium priority
+    - origin: KTW
+      destination: BCN
+      reason: "Wizz Air Barcelona"
+      
+    - origin: WAW
+      destination: MAD
+      reason: "Madryt city break"
+      
+    - origin: KRK
+      destination: FCO
+      reason: "Rzym z Krakowa"
+      
+    - origin: GDN
+      destination: STN
+      reason: "Londyn z Gdańska"
+      
+    - origin: POZ
+      destination: STN
+      reason: "Poznań-Londyn"
+      
+    - origin: WAW
+      destination: CDG
+      reason: "Paryż"
+      
+    - origin: KRK
+      destination: VCE
+      reason: "Wenecja weekend"
+      
+    - origin: WAW
+      destination: BER
+      reason: "Berlin blisko"
+      
+    - origin: WRO
+      destination: BGY
+      reason: "Wrocław-Mediolan"
+      
+    - origin: KTW
+      destination: NAP
+      reason: "Neapol tani"
+
+  # Egzotyka - scan co 4 godziny ale z alertami na error fares
+  tier_3_exotic:
+    - origin: WAW
+      destination: BKK
+      reason: "Tajlandia - error fares częste"
+      
+    - origin: WAW
+      destination: DXB
+      reason: "Dubaj - Emirates promocje"
+      
+    - origin: BUD  # Z Budapesztu tańsze!
+      destination: BKK
+      reason: "Wizz Abu Dhabi connection"
+      
+    - origin: VIE
+      destination: MLE
+      reason: "Malediwy z Wiednia"
+
+# === SCAN WINDOWS ===
+# Extended time windows based on expert knowledge
+
+scan_windows:
+  # Weekend city break - najpopularniejsze u Polaków
+  weekend:
+    days_ahead: [14, 21, 28, 35, 42, 49, 56]
+    stay_nights: [2, 3]
+    preferred_departure: [4, 5]  # Czwartek, Piątek
+    preferred_return: [0, 6]     # Niedziela, Sobota
+    
+  # Długi weekend (majówka, Boże Ciało, etc.)
+  long_weekend:
+    days_ahead: [30, 45, 60, 75, 90]
+    stay_nights: [3, 4, 5]
+    preferred_departure: [3, 4]  # Środa, Czwartek
+    preferred_return: [0, 1]     # Niedziela, Poniedziałek
+    
+  # Tygodniowe wakacje
+  week_vacation:
+    days_ahead: [45, 60, 90, 120, 150]
+    stay_nights: [7, 8, 9, 10]
+    preferred_departure: [5, 6]  # Piątek, Sobota
+    preferred_return: [5, 6, 0]  # Piątek, Sobota, Niedziela
+    
+  # Egzotyka (dłuższe planowanie)
+  exotic:
+    days_ahead: [60, 90, 120, 150, 180, 210]
+    stay_nights: [10, 12, 14]
+    preferred_departure: [4, 5, 6]
+    preferred_return: [0, 1]
+
+# === SEASONAL MULTIPLIERS ===
+# Progi cenowe * multiplier = sezonowy próg akceptacji
+
+seasonal_multipliers:
+  # Wakacje - akceptuj wyższe ceny jako "okazje"
+  peak_summer:  # lipiec, sierpień
+    months: [7, 8]
+    multiplier: 1.5
+    note: "Szczyt sezonu - 350 PLN w sierpniu to okazja"
+    
+  # Zima w ciepłe kraje
+  winter_sun:  # listopad - luty
+    months: [11, 12, 1, 2]
+    multiplier: 1.3
+    destinations: [TFS, LPA, ACE, FUE, AGP, ALC, RAK, SSH, HRG]
+    note: "Wyspy Kanaryjskie, Egipt - ucieczka od zimy"
+    
+  # Ferie zimowe
+  winter_break:  # styczeń, luty
+    months: [1, 2]
+    multiplier: 1.2
+    note: "Ferie szkolne - wyższy popyt"
+    
+  # Shoulder season - najlepsze okazje!
+  shoulder:  # marzec, kwiecień, maj, wrzesień, październik
+    months: [3, 4, 5, 9, 10]
+    multiplier: 0.9
+    note: "Off-peak - oczekuj niższych cen"
+
+# === ERROR FARE DETECTION ===
+# Thresholds for detecting pricing errors
+
+error_fare_detection:
+  # Jeśli cena < X% typowej = podejrzane
+  discount_threshold_pct: 60
+  
+  # Jeśli cena < połowa max_price = anomalia
+  anomaly_multiplier: 0.5
+  
+  # Egzotyka: większy próg (error fares częstsze)
+  exotic_discount_threshold_pct: 50
+  
+  # Czas na podjęcie decyzji (error fares znikają szybko!)
+  urgency_window_hours: 4
+  
+  # Alert channels
+  alert_priority: "critical"
